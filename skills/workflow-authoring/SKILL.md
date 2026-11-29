@@ -15,16 +15,17 @@ If you find yourself putting counters, loop mechanics, keep/discard rules, ledge
 
 Treat the repo's workflow drafting guide as a live checklist, not background reading.
 
-## Reading Order (On Demand)
+## Required Reading Order
 
-Always start with the target repo's `docs/index.md` and local workflow/runbook docs for project-local policy, state roots, and artifact contracts. Then read only the canonical DSL docs relevant to the surface you are changing:
+Before drafting or changing a workflow:
 
-- authoring structure / checklist: `docs/workflow_drafting_guide.md`
-- step types, control flow, schema: `specs/dsl.md`
-- specific touched surfaces: `specs/variables.md`, `specs/dependencies.md`, `specs/providers.md`
-- concrete pattern reference: `workflows/README.md` and one current example
+1. `docs/index.md`
+2. `docs/workflow_drafting_guide.md`
+3. `specs/dsl.md`
+4. `specs/variables.md`, `specs/dependencies.md`, `specs/providers.md`
+5. `workflows/README.md` and one current example using the same pattern
 
-For downstream repos that consume the `agent-orchestration` DSL without local copies of those specs, read the canonical copies from `/home/ollie/Documents/agent-orchestration/` (if present).
+For downstream repos that consume the `agent-orchestration` DSL without local copies of items 2-5, read the canonical copies from `/home/ollie/Documents/agent-orchestration/` (if present). Still read the downstream repo's own `docs/index.md` and workflow/runbook docs first for project-local policy, state roots, and artifact contracts.
 
 ## Authoring Checklist
 

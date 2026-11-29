@@ -23,16 +23,20 @@ Skip this skill for typos, deterministic YAML/script rules covered by tests or `
 
 Keep the analysis in chat and under 300 words unless the user asks for a persisted document.
 
-1. **Pin the diff and blast radius.** Name the exact files/prompts changed and every shared workflow or downstream consumer that reads them. Separate deterministic runtime changes (verify with `--dry-run`/tests) from provider-judgment changes.
+1. **Pin the diff and blast radius.** Name the exact files/prompts changed and every shared workflow or downstream consumer that reads them. Separate deterministic runtime changes (verify with `--dry-run`/tests) from provider-judgment changes. Do not apply the edit before this check unless explicitly asked.
 2. **Test three real scenarios** (drawn from actual repo briefs, logs, or recent runs where available):
    - **Target case:** where the change should help.
    - **Hard/edge case:** where the change may fall short or misfire.
    - **Trivial case:** where the change could add unnecessary overhead, checklist gravity, or false blockers.
 3. **Compare old vs. new per scenario.** For each case, state in 2–3 lines:
    - hypothesized behavior/route delta (explicitly mark `observed` vs. `specified` vs. `hypothesized`);
-   - main regression risk (e.g., silent scope drop, stricter blocking on bookkeeping, extra loop cycles);
+   - main regression risk (e.g., stricter blocking on bookkeeping, extra loop cycles);
+   - whether scope is preserved, narrowed with authority, or silently dropped;
    - concrete evidence or test that would falsify the prediction.
 4. **Decide:** `ADOPT`, `ADOPT_NARROWLY`, `REVISE`, or `REJECT`.
+   - Adopt only when the expected improvement is broader than the motivating incident.
+   - Prefer a narrower edit when the change helps one phase but risks shared prompts or workflows.
+   - Require a separate proposal when the fix must touch additional shared phases, prompts, contracts, or runtime behavior.
 
 ## Verification After Applying
 
