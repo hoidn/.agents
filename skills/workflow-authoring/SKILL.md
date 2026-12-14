@@ -71,10 +71,13 @@ When changing a workflow prompt:
 - Reuse existing artifact or template sections before inventing new structure.
 - Prefer one sharp instruction over long negative lists.
 - For review/revise loops:
-  - Write the review prompt as review criteria (do not reuse the author's task instructions); ask only for merge-blocking findings with concrete failure scenarios, and allow approval with notes.
-  - Pass the author's account (what changed, what was tried and discarded) to the reviewer, let the author rebut findings rather than blindly applying wrong ones, and make the final round review-only.
+  - State the decision and task-specific criteria. Ask for evidence. For a manuscript edit, ask whether the revision improves the chosen aspect while preserving scientific accuracy.
+  - For code merges, reserve rejection for blockers with concrete failure scenarios. Allow approval with notes. Share relevant attempts and let the author rebut findings.
+  - Keep independent judgments separate. Review any further revision before accepting it.
   - Never write "do not modify files" in a prompt that also asks for a report file.
-- Check whether the edit changes behavior, review strictness, or only phrasing—and note `resume` impact (editing an inline `defprompt` changes the program and requires `resume --accept-changes`; editing a manifest-bound prompt file keeps program identity).
+- Check whether the edit changes behavior, review strictness, or only phrasing. Check its effect on resume.
+  - An inline `defprompt` edit changes the program. Run `resume RUN_ID`, inspect which steps will rerun, and use the printed `resume RUN_ID --accept-changes=TOKEN` command if the plan is acceptable. The bare flag cannot accept program edits.
+  - Editing a manifest-bound prompt file preserves program identity. If a committed step used the old contents, restore the file to keep the result or invalidate that step and resume to rerun it and later steps.
 
 ## Common Mistakes
 
