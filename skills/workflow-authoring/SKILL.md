@@ -11,8 +11,6 @@ Use this for repos built on `agent-orchestration` (Workflow Lisp `.orc`, target 
 
 Core rule: **prompts own local non-deterministic judgment; workflows own deterministic control, types, and state**.
 
-If you find yourself putting counters, loop mechanics, keep/discard rules, ledger updates, waits, markdown report parsing, or routing logic into a prompt, stop and move that behavior into the workflow.
-
 Treat `docs/lisp_workflow_drafting_guide.md` as a live checklist, not background reading.
 
 ## Required Reading Order
@@ -29,12 +27,11 @@ For downstream repos that consume `agent-orchestration` without local copies of 
 
 ## Authoring Checklist
 
-1. **Justify each step before drafting.**
-   Ask what a step adds that a single agent call cannot give itself (independent candidates, a different/stronger reviewer, a deterministic command/check, or durable host input). If the answer is "nothing", do not add the step.
+1. **Start with the simplest approach that can deliver the result.**
+   A single call may suffice. Add a step for a specific benefit such as independent alternatives, evidence the author lacks, an executable check or durable host input. If the task is selection, return the winner. Synthesize only when combining specific strengths could improve it.
 
-2. **Split deterministic control from non-deterministic judgment.**
-   Prompts choose, propose, review, revise, or edit.
-   Workflows own typed contracts (`defpath`, `defenum`, `defrecord`, `defunion`), validation, loops, parallel maps, routing, and memoized effects.
+2. **Keep decisions explicit.**
+   Providers supply judgments and evidence. Use typed results and workflow logic for validation, selection, routing and stopping.
 
 3. **Default to one-file `.orc` style (target `2.40`).**
    Use inline `defprompt` declarations and literal `list`/`record` data; keep `--input` for values that vary across runs, and keep `providers.json` (and `commands.json` if needed) beside the source.
@@ -44,7 +41,7 @@ For downstream repos that consume `agent-orchestration` without local copies of 
    - `defworkflow`: durable public run/resume/publication boundary
    - `defproc`: internal effectful reuse
    - `defun`: pure computation and typed projection
-   Prefer `std/ask` (roles), `std/improve` (review/revise), `std/host` (durable host input), and bounded `list/map-effect` (with `:parallel` and pre-created `:workspace` directories) over hand-rolled control flow.
+   Reuse `std/ask` (roles), `std/improve` (review/revise), `std/host` (durable host input) or bounded `list/map-effect` when they fit the task. Parallel maps need separate, pre-created workspaces.
 
 5. **Model authority as typed values, not text parsing or pointer plumbing.**
    Use `provider-result`, `command-result` (with declared command closures), and `defpath` contracts.
@@ -56,45 +53,24 @@ For downstream repos that consume `agent-orchestration` without local copies of 
    - Bind computed values with `let*` before passing them as prompt fills.
    - In inline prompt strings, use single-line strings with only `\\`, `\"`, `\n`, `\t` escapes.
 
-7. **Keep prompts task-local with explicit path authority.**
-   A prompt may specify required inputs, exact authoritative output paths (avoiding duplicate state or report locations), and local success criteria.
-   A prompt must not talk about workflow loops, downstream gates, global orchestration ownership, or later phase transitions.
-
 ## Prompt Editing Checklist
 
-When changing a workflow prompt:
+- Give each role its own task, necessary inputs and success criteria. Name any file it must write and allow that write. Keep orchestration mechanics out of the prompt. Put project specifics in inputs or project prompts.
+- For revision, share the audience and criteria across roles. Give the reviser actionable findings. Passing the full audit or past votes can turn optional observations into unintended requirements. Keep the original available to detect drift across rounds.
+- When a gain on one criterion cannot justify a loss on another, collect separate judgments and enforce that rule in the workflow. Allow an unchanged result. Review any further edit before accepting it.
+- For code merges, reserve rejection for blockers with concrete failure scenarios. Allow approval with notes. Share relevant attempts and let the author rebut findings.
+- If different writers repeat the same defect, check what their shared prompt requests, what feedback they see and what the judges reward before adding another round.
 
-- Name the actor: drafter, reviewer, reviser, implementer, or runtime.
-- Do not assign work to an actor that cannot do it. Plans sequence work; reviews decide whether to accept or reject; workflows route and record state.
-- Avoid workflow or DSL terms in provider prompts unless the provider step directly owns that concept. Use plain terms defined locally.
-- Keep generic prompts project-agnostic; put project nouns only in project-specific prompts or inputs.
-- Reuse existing artifact or template sections before inventing new structure.
-- Prefer one sharp instruction over long negative lists.
-- For review/revise loops:
-  - State the decision and task-specific criteria. Ask for evidence. For a manuscript edit, ask whether the revision improves the chosen aspect while preserving scientific accuracy.
-  - For code merges, reserve rejection for blockers with concrete failure scenarios. Allow approval with notes. Share relevant attempts and let the author rebut findings.
-  - Keep independent judgments separate. Review any further revision before accepting it.
-  - Never write "do not modify files" in a prompt that also asks for a report file.
-- Check whether the edit changes behavior, review strictness, or only phrasing. Check its effect on resume.
-  - An inline `defprompt` edit changes the program. Run `resume RUN_ID`, inspect which steps will rerun, and use the printed `resume RUN_ID --accept-changes=TOKEN` command if the plan is acceptable. The bare flag cannot accept program edits.
-  - Editing a manifest-bound prompt file preserves program identity. If a committed step used the old contents, restore the file to keep the result or invalidate that step and resume to rerun it and later steps.
+### When resuming an existing run
 
-## Common Mistakes
-
-- Prompt says "the workflow owns...", "continue the loop", or manages counters, gate decisions, ledger appends, or keep/discard resets.
-- Writing YAML-shaped Lisp: manual state-file choreography, `jq`/shell gates, markdown report parsing, pointer files used as semantic values, or unproved variant field access.
-- Adding multi-step chains or same-model review loops without a reason to expect improvement over a single call.
-- Role confusion: telling a plan to escalate, a reviewer to implement, or reusing the author's task text as the review prompt.
-- Undefined workflow jargon ("gate", "claim", "workflow") where a plain result, check, or step is clearer.
-- Generic prompts containing project-specific nouns, or contracts drifting between prompt text, `.orc` types, and docs.
-- Inventing a second plausible state/report path for the same task.
-- Tests asserting literal prompt wording instead of behavior, contracts, or dataflow.
+- An inline `defprompt` edit changes the program. Inspect the rerun plan from `resume RUN_ID` and use the printed `resume RUN_ID --accept-changes=TOKEN` only if the plan is acceptable. The bare flag cannot accept program edits.
+- Editing a manifest-bound prompt file preserves program identity. If a committed step used the old contents, restore the file to keep the result or invalidate that step and resume to rerun it and later steps.
 
 ## Verification
 
 - Validate from the target repo root with `python -m orchestrator compile ...` and `python -m orchestrator run ... --dry-run` (or `python -m orchestrator py check ...` for typed Python). Remember `run --dry-run` checks extern targets while `compile` alone does not.
 - Run the narrowest relevant `pytest` selector first (and `pytest --collect-only` if you added or renamed tests). Keep provider tests offline with stand-ins; in `agent-orchestration`, use the repo's sampled suite check when broader verification is needed.
-- Inspect the prompt and `.orc` diff together before claiming the split is clean.
+- Inspect the rendered inputs and the selected outcome. Use stand-ins to test dataflow and decisions, avoiding assertions about exact prompt wording.
 
 ## Related Skills (Use When Applicable)
 
